@@ -14,13 +14,6 @@ import (
 	"errors"
 )
 
-// Sample 保持与 Windows 实现一致的数据结构，供公共应用代码引用。
-type Sample struct {
-	X, Y   int
-	Color  string
-	Pixels [81]uint32
-}
-
 // NoActivate 在非 Windows 平台不修改窗口；当前发布目标为 Windows。
 func NoActivate(uintptr) {}
 
@@ -28,3 +21,6 @@ func NoActivate(uintptr) {}
 func PickColor(context.Context, func(Sample)) (string, error) {
 	return "", errors.New("screen color picker is available on Windows")
 }
+
+// MonitorBounds 在非 Windows 平台不提供物理显示器边界。
+func MonitorBounds(int64) (x, y, width, height int, ok bool) { return }

@@ -77,15 +77,14 @@ type App struct {
 	recordingHotkeys                       bool
 	controls                               settingControls
 	// 界面缓存避免每次重绘读盘；修改封面或阅读位置时由相关操作主动失效。
-	coverImages  map[string]ui.ImageSource
-	icon         ui.ImageSource
-	lastWheel    time.Time
-	readerDrag   readerDrag
-	pickerCancel context.CancelFunc
-	pickColor    string
-	sample       platform.Sample
-	excerpts     map[string]string
-	readyPaths   []string
+	coverImages   map[string]ui.ImageSource
+	icon          ui.ImageSource
+	lastWheel     time.Time
+	readerDrag    readerDrag
+	pickerSession *colorPickSession
+	sample        platform.Sample
+	excerpts      map[string]string
+	readyPaths    []string
 }
 
 // New 从书架快照创建应用状态；原生窗口和全局快捷键延迟到 Ready 初始化。
@@ -205,12 +204,15 @@ func (a *App) Ready(paths []string) {
 		if a.checkCancel != nil {
 			a.checkCancel()
 		}
-		if a.pickerCancel != nil {
-			a.pickerCancel()
-		}
+		a.finishColorPick(a.pickerSession, "", nil, false)
 		a.stopAuto(false)
 		a.saveSettings()
 		mygo.GlobalShortcut.UnregisterAll()
+	})
+	mygo.Screen.OnDisplaysChanged(func() {
+		if a.pickerSession != nil {
+			a.pickerSession.displays = pickerDisplays()
+		}
 	})
 	a.rebuildTray()
 	if err := a.bindHotkeys(a.settings.Hotkeys); err != nil {
@@ -251,10 +253,7 @@ func (a *App) openModal(kind string) { a.modal = kind; a.modalOpen = true; a.sho
 // hideAll 同时收起主界面、阅读条和取色窗口，并保留自动阅读的剩余等待时间。
 func (a *App) hideAll() {
 	a.readerDrag.active = false
-	if a.pickerCancel != nil {
-		a.pickerCancel()
-		a.pickerCancel = nil
-	}
+	a.finishColorPick(a.pickerSession, "", nil, false)
 	if a.picker != nil {
 		a.picker.Hide()
 	}
@@ -266,7 +265,7 @@ func (a *App) hideAll() {
 
 // boss 实现老板键：任一相关窗口可见时全部隐藏，否则优先恢复阅读会话。
 func (a *App) boss() {
-	if a.visible || a.main.IsVisible() || a.pickerCancel != nil {
+	if a.visible || a.main.IsVisible() || a.pickerSession != nil {
 		a.hideAll()
 		return
 	}

@@ -29,7 +29,7 @@ const ReleasesURL = ProjectURL + "/releases"
 const APIURL = "https://api.github.com/repos/HalKlein/Leafhush/releases/latest"
 
 // Version 由发布脚本通过链接参数覆盖；默认值供源码运行使用。
-var Version = "0.1.2"
+var Version = "0.1.3"
 
 // Commit 是构建提交的短哈希；无提交信息的本地构建使用 dev。
 var Commit = "dev"

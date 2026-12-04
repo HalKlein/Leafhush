@@ -29,7 +29,7 @@ Go 命令名或完整路径；项目要求 Go 1.27.3 或更新版本。
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '0.1.2',
+    [string]$Version = '0.1.3',
     [ValidateSet('amd64','arm64')][string]$Architecture = 'amd64',
     [string]$Go = 'go',
     [string]$OutputDirectory = '',
@@ -37,7 +37,7 @@ param(
     [switch]$SkipTests
 )
 $ErrorActionPreference = 'Stop'
-if ($Version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw 'Use a semantic version such as 0.1.2.' }
+if ($Version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw 'Use a semantic version such as 0.1.3.' }
 Push-Location $PSScriptRoot
 $oldArch = $env:GOARCH
 $oldOS = $env:GOOS

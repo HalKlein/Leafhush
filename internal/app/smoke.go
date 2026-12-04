@@ -113,6 +113,29 @@ func (a *App) Smoke(output string, finished func(error)) {
 			return
 		}
 		onUI(func() { report["global_shortcuts_registered"] = len(a.registered) == 5 })
+		// 取色退出需要跨越后台采样、主线程预览和窗口恢复，单独验证这些阶段的协作。
+		var pickerSession *colorPickSession
+		var originalColor string
+		onUI(func() {
+			a.modalOpen = false
+			originalColor = a.settings.TextColor
+			a.startColorPick()
+			pickerSession = a.pickerSession
+			report["picker_hides_main"] = !a.main.IsVisible()
+		})
+		time.Sleep(250 * time.Millisecond)
+		onUI(func() {
+			report["picker_previews_visible"] = a.pickerSession == pickerSession && pickerSession != nil && a.picker.IsVisible() && a.sample.Color != ""
+			a.finishColorPick(pickerSession, "", nil, true)
+			report["picker_cancel_restores_windows"] = a.pickerSession == nil && !a.picker.IsVisible() && a.main.IsVisible() && a.visible
+			report["picker_cancel_preserves_color"] = a.settings.TextColor == originalColor
+			a.startColorPick()
+			a.hideAll()
+		})
+		time.Sleep(120 * time.Millisecond)
+		onUI(func() {
+			report["picker_boss_stays_hidden"] = a.pickerSession == nil && !a.main.IsVisible() && !a.picker.IsVisible() && !a.strip.IsVisible()
+		})
 		for name, passed := range report {
 			if !passed {
 				finalErr = fmt.Errorf("native smoke check failed: %s", name)

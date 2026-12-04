@@ -88,7 +88,7 @@ go run ./cmd/leafhush
 .\build.ps1 -Package
 
 # 使用独立安装的 Go 工具链
-.\build.ps1 -Go 'C:\tools\go\bin\go.exe' -Version 0.1.2 -Package
+.\build.ps1 -Go 'C:\tools\go\bin\go.exe' -Version 0.1.3 -Package
 
 # 为正在运行的旧版避开输出目录
 .\build.ps1 -OutputDirectory '.\dist\preview' -Package

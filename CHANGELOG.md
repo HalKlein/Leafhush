@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3
+
+- Replace 81 individual screen-pixel reads per sample with one reusable bitmap capture.
+- Coalesce magnifier previews, redraw only the picker and avoid repeated show / monitor enumeration.
+- Handle Escape as a queued system hotkey during picking, including quick presses while sampling.
+- Discard stale previews and completions when canceling or reopening the picker.
+- Keep the magnifier away from sampled pixels at screen edges and respect mixed-DPI displays.
+- Add native cancellation, pixel-format, resource-cleanup and preview-queue regression checks.
+
 ## 0.1.2
 
 - Reserve space between settings controls and overlay scrollbars across all settings tabs.
