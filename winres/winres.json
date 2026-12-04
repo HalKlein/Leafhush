@@ -1,0 +1,24 @@
+{
+  "RT_GROUP_ICON": {"APP": {"0000": "../internal/assets/icon256.png"}},
+  "RT_MANIFEST": {"#1": {"0409": {
+    "description": "Leafhush lightweight desktop reader",
+    "minimum-os": "win10",
+    "execution-level": "as invoker",
+    "dpi-awareness": "per monitor v2",
+    "long-path-aware": true,
+    "use-common-controls-v6": true
+  }}},
+  "RT_VERSION": {"#1": {"0000": {
+    "fixed": {"file_version": "0.1.2.0", "product_version": "0.1.2.0"},
+    "info": {"0409": {
+      "CompanyName": "HalKlein",
+      "FileDescription": "Leafhush - A lighter way to read",
+      "FileVersion": "0.1.2",
+      "InternalName": "Leafhush",
+      "LegalCopyright": "Copyright (c) 2026 HalKlein",
+      "OriginalFilename": "Leafhush.exe",
+      "ProductName": "Leafhush",
+      "ProductVersion": "0.1.2"
+    }}
+  }}}
+}

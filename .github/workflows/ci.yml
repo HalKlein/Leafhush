@@ -1,0 +1,27 @@
+# 作者：HalKlein
+# 主分支推送和拉取请求均检查格式、测试、静态分析及 Windows 构建。
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Check formatting
+        shell: pwsh
+        run: |
+          $files = gofmt -l (Get-ChildItem -Recurse -Filter *.go | ForEach-Object FullName)
+          if ($files) { $files; exit 1 }
+      - run: go test ./...
+      - run: go vet ./...
+      - name: Build Windows portable app
+        shell: pwsh
+        run: ./build.ps1 -Package -SkipTests

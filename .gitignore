@@ -1,0 +1,15 @@
+/build/
+/dist/
+/.tools/
+/.cache/
+/test-results/
+*.exe
+*.exe~
+*.test
+*.out
+*.log
+*.syso
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

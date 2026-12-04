@@ -1,0 +1,29 @@
+# 作者：HalKlein
+# 语义版本标签触发双架构打包；只创建草稿，维护者检查后再正式发布。
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build and verify both architectures
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          ./build.ps1 -Version $version -Architecture amd64 -Package
+          ./build.ps1 -Version $version -Architecture arm64 -Package -SkipTests
+      - uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            dist/*.zip
+            dist/*.sha256
