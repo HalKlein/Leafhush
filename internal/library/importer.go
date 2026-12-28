@@ -129,6 +129,10 @@ func Import(filename string) (ImportedBook, error) {
 			return book, errors.New("file exceeds 100 MB")
 		}
 		book.Text, err = decodeText(b)
+		if err == nil {
+			// 趁空行和行首缩进尚未被 Normalize 抹除，先把硬换行续行拼回自然段。
+			book.Text = reflowParagraphs(book.Text)
+		}
 		book.Format = "TXT"
 	case ".epub":
 		book, err = readEPUB(f, info.Size(), book)
