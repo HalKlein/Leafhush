@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 //
 // 作者：HalKlein
-// 文件职责：字素分页、阅读位置映射和正文搜索。
+// 文件职责：分页引擎对外接口、阅读位置映射、自动阅读计时与正文搜索。
 
 // Package reader 提供与界面无关的分页、定位搜索和自动阅读计时。
 package reader
@@ -13,8 +13,6 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
-
-	"github.com/rivo/uniseg"
 )
 
 // Page 表示阅读条的一段内容；Start 包含起点，End 不包含终点，均为 UTF-8 字节偏移。
@@ -37,45 +35,20 @@ type Engine struct {
 	Pages []Page
 }
 
-// New 按每行字数和显示行数排版正文；字数单位为扩展字素，避免拆开 emoji 或组合字符。
+// New 按每行视觉宽度和显示行数排版正文；优先按 Unicode UAX #14 断行边界（英文整词）换行，
+// 超长不可断段再按扩展字素边界切分，避免拆开 emoji 或组合字符。
 // 页面边界使用 UTF-8 字节偏移，与托管正文和持久化的阅读位置保持一致。
 func New(text string, width, lines int) *Engine {
 	e := &Engine{Text: text}
 	width = max(10, min(80, width))
 	lines = max(1, min(5, lines))
-	g := uniseg.NewGraphemes(text)
+	maxUnits := width * fullWidthUnits
+
 	var rows []Page
-	var row strings.Builder
-	start, end, count, visible := 0, 0, 0, 0
-	flush := func() {
-		if row.Len() > 0 {
-			rows = append(rows, Page{start, end, row.String(), visible})
-			row.Reset()
-			count = 0
-			visible = 0
-		}
+	for _, span := range splitParagraphs(text) {
+		rows = append(rows, wrapParagraph(text[span.start:span.end], span.start, maxUnits)...)
 	}
-	for g.Next() {
-		from, to := g.Positions()
-		s := g.Str()
-		if count == 0 {
-			start = from
-		}
-		end = to
-		if s == "\n" || s == "\r" || s == "\r\n" {
-			flush()
-			continue
-		}
-		row.WriteString(s)
-		count++
-		if strings.TrimSpace(s) != "" {
-			visible++
-		}
-		if count >= width {
-			flush()
-		}
-	}
-	flush()
+
 	for i := 0; i < len(rows); i += lines {
 		group := rows[i:min(i+lines, len(rows))]
 		parts := make([]string, len(group))
@@ -92,8 +65,55 @@ func New(text string, width, lines int) *Engine {
 	return e
 }
 
+type byteSpan struct {
+	start, end int
+}
+
+// splitParagraphs 按 \r\n、\r、\n、\f、\v 及 Unicode 强制换行符（NEL/LS/PS）切分自然段，
+// 返回每段在原文本中的字节范围，不丢弃字节偏移信息。
+func splitParagraphs(text string) []byteSpan {
+	var spans []byteSpan
+	start := 0
+	for i := 0; i < len(text); {
+		b := text[i]
+		if b < utf8.RuneSelf {
+			if b == '\r' || b == '\n' || b == '\f' || b == '\v' {
+				if i > start {
+					spans = append(spans, byteSpan{start, i})
+				}
+				if b == '\r' && i+1 < len(text) && text[i+1] == '\n' {
+					i++
+				}
+				i++
+				start = i
+				continue
+			}
+			i++
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(text[i:])
+		if r == '\u0085' || r == '\u2028' || r == '\u2029' {
+			if i > start {
+				spans = append(spans, byteSpan{start, i})
+			}
+			i += size
+			start = i
+			continue
+		}
+		i += size
+	}
+	if len(text) > start {
+		spans = append(spans, byteSpan{start, len(text)})
+	}
+	return spans
+}
+
 // FindPage 二分查找包含 offset 的段落；到达或超过末尾时返回最后一段。
+// 若 offset 落在被 strip 掉的段间换行符或纯空白段字节上，自动向前吸附到下一段首页。
 func (e *Engine) FindPage(offset int) int {
+	if len(e.Pages) == 0 {
+		return 0
+	}
 	i := sort.Search(len(e.Pages), func(i int) bool { return e.Pages[i].End > offset })
 	return min(i, len(e.Pages)-1)
 }
